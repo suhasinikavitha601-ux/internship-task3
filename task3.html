@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Alarm Clock</title>
+<style>
+  body {
+    font-family: Arial;
+    text-align:center;
+    background: linear-gradient(135deg, #f7971e, #ffd200);
+    color: #333;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .app {
+    background: rgba(255,255,255,0.3);
+    padding: 20px;
+    border-radius: 10px;
+    width: 350px;
+    margin: auto;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+
+  h1 { margin-bottom: 15px; }
+
+  .alarm { background:#fff; padding:10px; margin:5px; border-radius:5px; color:#333; }
+  button { margin:5px; padding:8px 12px; border:none; border-radius:5px; cursor:pointer; font-weight:bold; }
+  .btn { background:#333; color:#fff; }
+  .btn:hover { opacity:0.8; }
+
+  #feedback {
+    margin-top:10px;
+    padding:8px;
+    background:#ffeb3b;
+    color:black;
+    border-radius:5px;
+    font-weight:bold;
+    display:none;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🕒 Alarm Clock</h1>
+  <div id="time"></div>
+
+  <h3>Set New Alarm</h3>
+  <input type="time" id="alarmTime">
+  <select id="alarmTone">
+    <option value="tone1">Tone 1</option>
+    <option value="tone2">Tone 2</option>
+  </select>
+  <button class="btn" onclick="setAlarm()">Set Alarm</button>
+
+  <div id="alarms"></div>
+  <div id="feedback"></div>
+
+  <!-- Audio tones -->
+  <audio id="tone1" src="tone1.mp3" preload="auto"></audio>
+  <audio id="tone2" src="tone2.mp3" preload="auto"></audio>
+</div>
+
+<script>
+let alarms = JSON.parse(localStorage.getItem("alarms")) || [];
+
+function updateTime() {
+  const now = new Date();
+  document.getElementById("time").innerText = now.toLocaleTimeString();
+  checkAlarms(now);
+}
+setInterval(updateTime, 1000);
+
+function setAlarm() {
+  const time = document.getElementById("alarmTime").value;
+  const tone = document.getElementById("alarmTone").value;
+  if(!time) return alert("Select a time");
+  alarms.push({time, tone, active:true});
+  localStorage.setItem("alarms", JSON.stringify(alarms));
+  displayAlarms();
+}
+
+function displayAlarms() {
+  const container = document.getElementById("alarms");
+  container.innerHTML = "";
+  alarms.forEach((alarm, i)=>{
+    container.innerHTML += `
+      <div class="alarm">
+        ${alarm.time} (${alarm.tone}) 
+        <button onclick="toggleAlarm(${i})">${alarm.active?'ON':'OFF'}</button>
+        <button onclick="deleteAlarm(${i})">Delete</button>
+      </div>`;
+  });
+}
+
+function toggleAlarm(i){
+  alarms[i].active = !alarms[i].active;
+  localStorage.setItem("alarms", JSON.stringify(alarms));
+  displayAlarms();
+}
+
+function deleteAlarm(i){
+  alarms.splice(i,1);
+  localStorage.setItem("alarms", JSON.stringify(alarms));
+  displayAlarms();
+}
+
+function checkAlarms(now){
+  alarms.forEach((alarm)=>{
+    if(alarm.active){
+      const [h,m] = alarm.time.split(":").map(Number);
+      if(now.getHours()===h && now.getMinutes()===m && now.getSeconds()===0){
+        // Play tone
+        const audio = document.getElementById(alarm.tone);
+        audio.play();
+
+        // Show inline feedback
+        const feedback = document.getElementById("feedback");
+        feedback.innerText = `⏰ Alarm! Tone: ${alarm.tone}`;
+        feedback.style.display = "block";
+        setTimeout(()=>{feedback.style.display="none";},5000);
+      }
+    }
+  });
+}
+
+displayAlarms();
+</script>
+
+</body>
+</html>
